@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import shlex
 import stat
 import sys
 from pathlib import Path
@@ -23,6 +24,24 @@ def format_manifest_path(relative_path: str) -> str:
         return f'"{relative_path}"'
 
     return relative_path
+
+def read_manifest(manifest_path: Path) -> dict[str, str]:
+    entries = {}
+
+    with manifest_path.open("r", encoding="utf-8") as file:
+        for line in file:
+            if not line.strip():
+                continue
+
+            parts = shlex.split(line.strip())
+
+            if len(parts) != 2:
+                raise RuntimeError(f"Invalid manifest line: {line.rstrip()}")
+
+            relative_path, checksum = parts
+            entries[relative_path] = checksum
+
+    return entries
 
 def is_inside_directory(path: Path, directory: Path) -> bool:
     try:
@@ -83,13 +102,39 @@ def manifest_entries(input_dir: Path) -> list[tuple[str, str]]:
 
     return entries
 
+def check_manifest(input_dir: Path, manifest_path: Path) -> int:
+    expected_entries = read_manifest(manifest_path)
+    actual_entries = dict(manifest_entries(input_dir))
+
+    success = True
+
+    for relative_path, expected_checksum in expected_entries.items():
+        if relative_path not in actual_entries:
+            print(f"MISSING: {relative_path}", file=sys.stderr)
+            success = False
+        elif actual_entries[relative_path] != expected_checksum:
+            print(f"CHANGED: {relative_path}", file=sys.stderr)
+            success = False
+
+    for relative_path in actual_entries:
+        if relative_path not in expected_entries:
+            print(f"EXTRA: {relative_path}", file=sys.stderr)
+            success = False
+
+    if success:
+        print("OK")
+
+    return 0 if success else 1
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Create a manifest for a directory."
     )
     parser.add_argument("--input-dir", required=True, help="Directory to scan.")
-    parser.add_argument("--output", required=True, help="Output manifest file.")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", help="Output manifest file.")
+    mode.add_argument("--check", help="Existing manifest file to verify against.")
 
     args = parser.parse_args()
 
@@ -100,17 +145,21 @@ def main() -> int:
         return 2
 
     try:
-        entries = manifest_entries(input_dir)
+        if args.output:
+            entries = manifest_entries(input_dir)
+
+            output_path = Path(args.output)
+            with output_path.open("w", encoding="utf-8") as file:
+                for relative_path, checksum in entries:
+                    file.write(f"{format_manifest_path(relative_path)} {checksum}\n")
+
+            return 0
+
+        return check_manifest(input_dir, Path(args.check))
+
     except RuntimeError as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-
-    output_path = Path(args.output)
-    with output_path.open("w", encoding="utf-8") as file:
-        for relative_path, checksum in entries:
-            file.write(f"{format_manifest_path(relative_path)} {checksum}\n")
-
-    return 0
 
 
 if __name__ == "__main__":
