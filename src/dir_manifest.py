@@ -23,6 +23,13 @@ def format_manifest_path(relative_path: str) -> str:
 
     return relative_path
 
+def is_inside_directory(path: Path, directory: Path) -> bool:
+    try:
+        path.resolve(strict=True).relative_to(directory.resolve(strict=True))
+        return True
+    except ValueError:
+        return False
+
 def find_files(input_dir: Path) -> list[Path]:
     files = []
 
@@ -35,10 +42,24 @@ def find_files(input_dir: Path) -> list[Path]:
 
 def manifest_entries(input_dir: Path) -> list[tuple[str, str]]:
     entries = []
+    root = input_dir.resolve(strict=True)
 
-    for path in find_files(input_dir):
-        relative_path = path.relative_to(input_dir).as_posix()
-        checksum = sha256_file(path)
+    for path in find_files(root):
+        relative_path = path.relative_to(root).as_posix()
+
+        if path.is_symlink():
+            target = path.resolve(strict=True)
+
+            if not is_inside_directory(target, root):
+                raise RuntimeError(f"Symlink points outside input directory: {relative_path}")
+
+            if not target.is_file():
+                raise RuntimeError(f"Symlink does not point to a regular file: {relative_path}")
+
+            checksum = sha256_file(target)
+        else:
+            checksum = sha256_file(path)
+
         entries.append((relative_path, checksum))
 
     return entries
@@ -59,7 +80,11 @@ def main() -> int:
         print(f"ERROR: input path is not a directory: {input_dir}", file=sys.stderr)
         return 2
 
-    entries = manifest_entries(input_dir)
+    try:
+        entries = manifest_entries(input_dir)
+    except RuntimeError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
 
     output_path = Path(args.output)
     with output_path.open("w", encoding="utf-8") as file:
