@@ -15,6 +15,13 @@ def sha256_file(path: Path) -> str:
 
     return digest.hexdigest()
 
+def format_manifest_path(relative_path: str) -> str:
+    path_components = relative_path.split("/")
+
+    if any(" " in component for component in path_components):
+        return f'"{relative_path}"'
+
+    return relative_path
 
 def find_files(input_dir: Path) -> list[Path]:
     files = []
@@ -57,7 +64,7 @@ def main() -> int:
     output_path = Path(args.output)
     with output_path.open("w", encoding="utf-8") as file:
         for relative_path, checksum in entries:
-            file.write(f"{relative_path} {checksum}\n")
+            file.write(f"{format_manifest_path(relative_path)} {checksum}\n")
 
     return 0
 
