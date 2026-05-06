@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import stat
 import sys
 from pathlib import Path
 
@@ -30,6 +31,22 @@ def is_inside_directory(path: Path, directory: Path) -> bool:
     except ValueError:
         return False
 
+def validate_supported_file_types(input_dir: Path) -> None:
+    for path in input_dir.rglob("*"):
+        mode = path.lstat().st_mode
+
+        if stat.S_ISREG(mode):
+            continue
+
+        if stat.S_ISDIR(mode):
+            continue
+
+        if stat.S_ISLNK(mode):
+            continue
+
+        relative_path = path.relative_to(input_dir).as_posix()
+        raise RuntimeError(f"Unsupported file type: {relative_path}")
+
 def find_files(input_dir: Path) -> list[Path]:
     files = []
 
@@ -43,6 +60,8 @@ def find_files(input_dir: Path) -> list[Path]:
 def manifest_entries(input_dir: Path) -> list[tuple[str, str]]:
     entries = []
     root = input_dir.resolve(strict=True)
+
+    validate_supported_file_types(root)
 
     for path in find_files(root):
         relative_path = path.relative_to(root).as_posix()
