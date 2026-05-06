@@ -17,6 +17,7 @@ def sha256_file(path: Path) -> str:
 
     return digest.hexdigest()
 
+
 def format_manifest_path(relative_path: str) -> str:
     path_components = relative_path.split("/")
 
@@ -24,6 +25,7 @@ def format_manifest_path(relative_path: str) -> str:
         return f'"{relative_path}"'
 
     return relative_path
+
 
 def read_manifest(manifest_path: Path) -> dict[str, str]:
     entries = {}
@@ -43,12 +45,14 @@ def read_manifest(manifest_path: Path) -> dict[str, str]:
 
     return entries
 
+
 def is_inside_directory(path: Path, directory: Path) -> bool:
     try:
         path.resolve(strict=True).relative_to(directory.resolve(strict=True))
         return True
     except ValueError:
         return False
+
 
 def validate_supported_file_types(input_dir: Path) -> None:
     for path in input_dir.rglob("*"):
@@ -66,10 +70,21 @@ def validate_supported_file_types(input_dir: Path) -> None:
         relative_path = path.relative_to(input_dir).as_posix()
         raise RuntimeError(f"Unsupported file type: {relative_path}")
 
+
 def find_files(input_dir: Path) -> list[Path]:
     files = []
 
     for path in input_dir.rglob("*"):
+        if path.is_symlink():
+            try:
+                path.resolve(strict=True)
+            except FileNotFoundError:
+                relative_path = path.relative_to(input_dir).as_posix()
+                raise RuntimeError(f"Broken symlink: {relative_path}")
+
+            files.append(path)
+            continue
+
         if path.is_file():
             files.append(path)
 
@@ -101,6 +116,7 @@ def manifest_entries(input_dir: Path) -> list[tuple[str, str]]:
         entries.append((relative_path, checksum))
 
     return entries
+
 
 def check_manifest(input_dir: Path, manifest_path: Path) -> int:
     expected_entries = read_manifest(manifest_path)
