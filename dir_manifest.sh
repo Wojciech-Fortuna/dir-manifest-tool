@@ -27,14 +27,26 @@ CHECK=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --input_dir|--input-dir)
+            if [[ $# -lt 2 ]]; then
+                echo "ERROR: $1 requires a value" >&2
+                exit 2
+            fi
             INPUT_DIR="$2"
             shift 2
             ;;
         --output)
+            if [[ $# -lt 2 ]]; then
+                echo "ERROR: $1 requires a value" >&2
+                exit 2
+            fi
             OUTPUT="$2"
             shift 2
             ;;
         --check)
+            if [[ $# -lt 2 ]]; then
+                echo "ERROR: $1 requires a value" >&2
+                exit 2
+            fi
             CHECK="$2"
             shift 2
             ;;
@@ -60,6 +72,10 @@ if [[ -z "$OUTPUT" && -z "$CHECK" ]]; then
     exit 2
 fi
 
+if [[ ! -d "$INPUT_DIR" ]]; then
+    echo "ERROR: input directory does not exist: $INPUT_DIR" >&2
+    exit 2
+fi
 INPUT_DIR_ABS="$(realpath "$INPUT_DIR")"
 
 "$ENGINE" build -t "$IMAGE_NAME" -f Containerfile .
@@ -78,6 +94,10 @@ if [[ -n "$OUTPUT" ]]; then
         --input-dir /input \
         --output "/output/$OUTPUT_FILE"
 else
+    if [[ ! -f "$CHECK" ]]; then
+        echo "ERROR: manifest file does not exist: $CHECK" >&2
+        exit 2
+    fi
     CHECK_ABS="$(realpath "$CHECK")"
 
     "$ENGINE" run --rm \

@@ -18,6 +18,16 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def validate_manifest_path(relative_path: str) -> None:
+    forbidden = ['"', '\n', '\r']
+
+    for char in forbidden:
+        if char in relative_path:
+            raise RuntimeError(
+                f"Unsupported character in path: {relative_path}"
+            )
+
+
 def format_manifest_path(relative_path: str) -> str:
     path_components = relative_path.split("/")
 
@@ -49,6 +59,14 @@ def read_manifest(manifest_path: Path) -> dict[str, str]:
 def is_inside_directory(path: Path, directory: Path) -> bool:
     try:
         path.resolve(strict=True).relative_to(directory.resolve(strict=True))
+        return True
+    except ValueError:
+        return False
+
+
+def would_be_inside_directory(path: Path, directory: Path) -> bool:
+    try:
+        path.resolve().relative_to(directory.resolve())
         return True
     except ValueError:
         return False
@@ -99,6 +117,7 @@ def manifest_entries(input_dir: Path) -> list[tuple[str, str]]:
 
     for path in find_files(root):
         relative_path = path.relative_to(root).as_posix()
+        validate_manifest_path(relative_path)
 
         if path.is_symlink():
             target = path.resolve(strict=True)
@@ -147,7 +166,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Create a manifest for a directory."
     )
-    parser.add_argument("--input-dir", required=True, help="Directory to scan.")
+    parser.add_argument(
+        "--input-dir",
+        "--input_dir",
+        dest="input_dir",
+        required=True,
+        help="Directory to scan.",
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", help="Output manifest file.")
     mode.add_argument("--check", help="Existing manifest file to verify against.")
@@ -162,9 +187,14 @@ def main() -> int:
 
     try:
         if args.output:
+            output_path = Path(args.output)
+
+            if would_be_inside_directory(output_path, input_dir):
+                print("ERROR: output manifest cannot be inside input directory", file=sys.stderr)
+                return 2
+
             entries = manifest_entries(input_dir)
 
-            output_path = Path(args.output)
             with output_path.open("w", encoding="utf-8") as file:
                 for relative_path, checksum in entries:
                     file.write(f"{format_manifest_path(relative_path)} {checksum}\n")

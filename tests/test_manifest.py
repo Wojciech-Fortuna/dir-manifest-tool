@@ -1,7 +1,5 @@
 import hashlib
 
-import pytest
-
 from dir_manifest import (
     check_manifest,
     format_manifest_path,
@@ -41,7 +39,7 @@ def test_manifest_entries_include_relative_paths_and_checksums(tmp_path):
 
 
 def test_read_manifest_supports_quoted_paths(tmp_path):
-    manifest = tmp_path / "manifest.txt"
+    manifest = tmp_path.parent / "manifest.txt"
     manifest.write_text(
         '"pictures/pic 1.png" abc123\n'
         "data.txt def456\n",
@@ -78,7 +76,7 @@ def test_check_manifest_reports_changed_file(tmp_path, capsys):
 
     old_checksum = hashlib.sha256(b"original\n").hexdigest()
 
-    manifest = tmp_path / "manifest.txt"
+    manifest = tmp_path.parent / "manifest.txt"
     manifest.write_text(f"data.txt {old_checksum}\n", encoding="utf-8")
 
     result = check_manifest(tmp_path, manifest)
@@ -90,7 +88,7 @@ def test_check_manifest_reports_changed_file(tmp_path, capsys):
 
 
 def test_check_manifest_reports_missing_file(tmp_path, capsys):
-    manifest = tmp_path / "manifest.txt"
+    manifest = tmp_path.parent / "manifest.txt"
     manifest.write_text("missing.txt abc123\n", encoding="utf-8")
 
     result = check_manifest(tmp_path, manifest)
@@ -104,7 +102,7 @@ def test_check_manifest_reports_missing_file(tmp_path, capsys):
 def test_check_manifest_reports_extra_file(tmp_path, capsys):
     (tmp_path / "extra.txt").write_text("extra\n", encoding="utf-8")
 
-    manifest = tmp_path / "manifest.txt"
+    manifest = tmp_path.parent / "manifest.txt"
     manifest.write_text("", encoding="utf-8")
 
     result = check_manifest(tmp_path, manifest)

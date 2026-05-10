@@ -18,7 +18,7 @@ RUN dnf -y install \
 RUN wget https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tgz \
     && tar -xzf Python-${PYTHON_VERSION}.tgz \
     && cd Python-${PYTHON_VERSION} \
-    && ./configure --prefix=/opt/python3.13 --enable-optimizations \
+    && ./configure --prefix=/opt/python3.13 \
     && make -j"$(nproc)" \
     && make install
 
@@ -35,10 +35,8 @@ RUN dnf -y install \
 
 COPY --from=builder /opt/python3.13 /opt/python3.13
 
-ENV PATH="/opt/python3.13/bin:${PATH}"
-
 WORKDIR /app
 
 COPY src/dir_manifest.py /app/dir_manifest.py
 
-ENTRYPOINT ["python3.13", "/app/dir_manifest.py"]
+ENTRYPOINT ["/opt/python3.13/bin/python3.13", "/app/dir_manifest.py"]

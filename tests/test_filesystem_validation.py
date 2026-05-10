@@ -47,3 +47,22 @@ def test_fifo_is_rejected(tmp_path):
 
     with pytest.raises(RuntimeError, match="Unsupported file type: myfifo"):
         manifest_entries(tmp_path)
+
+
+def test_symlink_to_directory_inside_input_directory_is_rejected(tmp_path):
+    target_dir = tmp_path / "target_dir"
+    target_dir.mkdir()
+
+    link = tmp_path / "link-to-dir"
+    link.symlink_to(target_dir)
+
+    with pytest.raises(RuntimeError, match="Symlink does not point to a regular file"):
+        manifest_entries(tmp_path)
+
+
+def test_path_with_double_quote_is_rejected(tmp_path):
+    bad_file = tmp_path / 'bad"name.txt'
+    bad_file.write_text("hello\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="Unsupported character in path"):
+        manifest_entries(tmp_path)
