@@ -1,4 +1,4 @@
-FROM almalinux/9-base:9.7-20260330 AS builder
+FROM docker.io/almalinux/9-base:9.7-20260330 AS builder
 
 ARG PYTHON_VERSION=3.13.3
 
@@ -23,7 +23,7 @@ RUN wget https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VER
     && make install
 
 
-FROM almalinux/9-base:9.7-20260330
+FROM docker.io/almalinux/9-base:9.7-20260330
 
 RUN dnf -y install \
     openssl-libs \

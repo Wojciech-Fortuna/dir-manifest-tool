@@ -2,8 +2,16 @@
 set -euo pipefail
 
 IMAGE_NAME="dir-manifest-tool"
+ENGINE=""
 
-if command -v docker >/dev/null 2>&1; then
+if [[ "${CONTAINER_ENGINE:-}" == "docker" || "${CONTAINER_ENGINE:-}" == "podman" ]]; then
+    if command -v "$CONTAINER_ENGINE" >/dev/null 2>&1; then
+        ENGINE="$CONTAINER_ENGINE"
+    else
+        echo "ERROR: requested container engine '$CONTAINER_ENGINE' is not installed" >&2
+        exit 1
+    fi
+elif command -v docker >/dev/null 2>&1; then
     ENGINE="docker"
 elif command -v podman >/dev/null 2>&1; then
     ENGINE="podman"
@@ -36,6 +44,11 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+if [[ -z "$INPUT_DIR" ]]; then
+    echo "ERROR: --input_dir is required" >&2
+    exit 2
+fi
 
 if [[ -n "$OUTPUT" && -n "$CHECK" ]]; then
     echo "ERROR: use either --output or --check, not both" >&2
