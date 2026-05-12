@@ -22,7 +22,6 @@ RUN wget https://www.python.org/ftp/python/${PYTHON_VERSION}/Python-${PYTHON_VER
     && make -j"$(nproc)" \
     && make install
 
-
 FROM docker.io/almalinux/9-base:9.7-20260330
 
 RUN dnf -y install \
@@ -34,6 +33,8 @@ RUN dnf -y install \
     && dnf clean all
 
 COPY --from=builder /opt/python3.13 /opt/python3.13
+
+ENV PATH="/opt/python3.13/bin:${PATH}"
 
 WORKDIR /app
 

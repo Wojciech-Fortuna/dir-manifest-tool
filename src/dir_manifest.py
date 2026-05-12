@@ -199,6 +199,8 @@ def main() -> int:
                 for relative_path, checksum in entries:
                     file.write(f"{format_manifest_path(relative_path)} {checksum}\n")
 
+            print("Manifest successfully written")
+
             return 0
 
         return check_manifest(input_dir, Path(args.check))

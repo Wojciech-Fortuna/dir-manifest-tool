@@ -76,6 +76,7 @@ if [[ ! -d "$INPUT_DIR" ]]; then
     echo "ERROR: input directory does not exist: $INPUT_DIR" >&2
     exit 2
 fi
+
 INPUT_DIR_ABS="$(realpath "$INPUT_DIR")"
 
 "$ENGINE" build -t "$IMAGE_NAME" -f Containerfile .
@@ -84,6 +85,11 @@ if [[ -n "$OUTPUT" ]]; then
     OUTPUT_ABS="$(realpath -m "$OUTPUT")"
     OUTPUT_DIR="$(dirname "$OUTPUT_ABS")"
     OUTPUT_FILE="$(basename "$OUTPUT_ABS")"
+
+    if [[ "$OUTPUT_ABS" == "$INPUT_DIR_ABS"/* ]]; then
+        echo "ERROR: output manifest cannot be inside input directory" >&2
+        exit 2
+    fi
 
     mkdir -p "$OUTPUT_DIR"
 

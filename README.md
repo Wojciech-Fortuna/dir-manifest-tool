@@ -142,15 +142,15 @@ The following scenarios were manually verified:
 - recursive directory traversal,
 - SHA256 checksum generation,
 - paths with spaces,
+- filenames containing unsupported manifest characters,
 - symlinks inside input directory,
 - symlinks outside input directory,
 - broken symlinks,
 - unsupported file types,
+- output manifest outside input directory validation,
 - manifest verification mode,
 - missing files,
 - changed files,
 - extra files,
 - Docker-based wrapper execution,
 - Podman-based wrapper execution.
-- output manifest outside input directory validation,
-- filenames containing unsupported manifest characters.
